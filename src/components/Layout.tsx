@@ -59,7 +59,12 @@ export const Layout: React.FC<LayoutProps> = ({ children, user }) => {
     });
   };
 
-  const allRoles = ['SuperAdmin', 'DeaconHead', 'PastoralOversight', 'DepartmentHead', 'SubunitLead', 'Volunteer', 'Probation', 'OnNotice'];
+  const allRoles = [
+    'SuperAdmin', 'DeaconHead', 'PastoralOversight',
+    'DepartmentHead', 'DepartmentAssistant', 'DepartmentSecretary',
+    'SubunitLead', 'SubunitAssistant',
+    'Volunteer', 'Probation', 'OnNotice'
+  ];
 
   const navItems = [
     { label: 'Dashboard', icon: <LayoutDashboard size={20} />, path: '/', roles: allRoles },
@@ -69,18 +74,18 @@ export const Layout: React.FC<LayoutProps> = ({ children, user }) => {
     { label: 'Admin', icon: <Shield size={20} />, path: '/admin', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'DepartmentAssistant', 'DepartmentSecretary', 'SubunitLead', 'SubunitAssistant'] },
     { label: 'Church Settings', icon: <Settings size={20} />, path: '/admin/settings', roles: ['SuperAdmin'] },
     { label: 'Reports', icon: <BarChart3 size={20} />, path: '/reports', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'DepartmentAssistant', 'DepartmentSecretary', 'PastoralOversight', 'SubunitLead', 'SubunitAssistant'] },
-    { label: 'Services', icon: <Calendar size={20} />, path: '/services', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'SubunitLead'] },
+    { label: 'Services', icon: <Calendar size={20} />, path: '/services', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'SubunitLead', 'PastoralOversight'] },
     { label: 'Check In', icon: <UserCheck size={20} />, path: '/attendance', roles: allRoles },
     { label: 'Meetings', icon: <Video size={20} />, path: '/meetings', roles: allRoles },
     { label: 'My Schedule', icon: <Clock size={20} />, path: '/my-schedule', roles: allRoles },
-    { label: 'Rota', icon: <Calendar size={20} />, path: '/rota', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'SubunitLead', 'Volunteer'] },
-    { label: 'Time Off', icon: <Clock size={20} />, path: '/time-off', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'SubunitLead', 'Volunteer'] },
+    { label: 'Rota', icon: <Calendar size={20} />, path: '/rota', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'DepartmentAssistant', 'DepartmentSecretary', 'SubunitLead', 'SubunitAssistant', 'Volunteer'] },
+    { label: 'Time Off', icon: <Clock size={20} />, path: '/time-off', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'DepartmentAssistant', 'DepartmentSecretary', 'SubunitLead', 'SubunitAssistant', 'Volunteer'] },
     { label: 'Chat', icon: <MessageSquare size={20} />, path: '/chat', roles: allRoles },
     { label: 'Marketplace', icon: <ShoppingBag size={20} />, path: '/marketplace', roles: allRoles },
     { label: 'Hall of Fame', icon: <Trophy size={20} />, path: '/hall-of-fame', roles: allRoles },
     { label: 'The Network', icon: <Network size={20} />, path: '/network', roles: allRoles },
     { label: 'Invites', icon: <Users size={20} />, path: '/invites', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead'] },
-    { label: 'People', icon: <Users size={20} />, path: '/people', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'SubunitLead'] },
+    { label: 'People', icon: <Users size={20} />, path: '/people', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'DepartmentAssistant', 'DepartmentSecretary', 'SubunitLead', 'SubunitAssistant'] },
     { label: 'Growth Tracks', icon: <TrendingUp size={20} />, path: '/probation', roles: ['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'SubunitLead'] },
     { label: 'Profile', icon: <User size={20} />, path: '/profile', roles: allRoles },
     { label: 'Help & Guides', icon: <HelpCircle size={20} />, path: '/guides', roles: allRoles },

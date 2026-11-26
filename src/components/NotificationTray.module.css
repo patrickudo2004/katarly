@@ -1,3 +1,9 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+}
+
 .trayContainer {
   position: absolute;
   top: 60px;
@@ -84,6 +90,24 @@
   .closeMobileBtn {
     display: block;
   }
+}
+
+.closeBtn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+.closeBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 .list {

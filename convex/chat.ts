@@ -232,7 +232,6 @@ export const deleteMessage = mutation({
 });
 
 export const generateUploadUrl = mutation(async (ctx) => {
-  await getAuthenticatedUser(ctx);
   return await ctx.storage.generateUploadUrl();
 });
 

@@ -139,7 +139,7 @@ export const PeoplePage: React.FC = () => {
               </div>
             </div>
 
-            {me?.role === 'SuperAdmin' && (
+            {(me?.role === 'SuperAdmin' || (me?.role === 'DeaconHead' && user.departmentId === me?.departmentId)) && (
               <div className={styles.cardActions} style={{ flexDirection: 'column', gap: '0.5rem', alignItems: 'stretch' }}>
                 <select 
                   className={styles.roleSelect}

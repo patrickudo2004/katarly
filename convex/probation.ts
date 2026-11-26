@@ -200,7 +200,7 @@ export const listProbationers = query({
       const activePeriod = await ctx.db
         .query("probationPeriods")
         .withIndex("by_user", (q) => q.eq("userId", u._id))
-        .filter((q) => q.eq(q.field("status"), "active"))
+        .filter((q) => q.or(q.eq(q.field("status"), "active"), q.eq(q.field("status"), "extended")))
         .first();
 
       const dept = u.departmentId ? await ctx.db.get(u.departmentId) : null;
@@ -248,7 +248,7 @@ export const graduateProbationer = mutation({
     const activeProbation = await ctx.db
       .query("probationPeriods")
       .withIndex("by_user", (q) => q.eq("userId", args.userId))
-      .filter((q) => q.eq(q.field("status"), "active"))
+      .filter((q) => q.or(q.eq(q.field("status"), "active"), q.eq(q.field("status"), "extended")))
       .first();
 
     if (activeProbation) {
@@ -315,7 +315,7 @@ export const rotateProbationSubunit = mutation({
     const activeProbation = await ctx.db
       .query("probationPeriods")
       .withIndex("by_user", (q) => q.eq("userId", args.userId))
-      .filter((q) => q.eq(q.field("status"), "active"))
+      .filter((q) => q.or(q.eq(q.field("status"), "active"), q.eq(q.field("status"), "extended")))
       .first();
 
     if (!activeProbation) {
@@ -401,7 +401,7 @@ export const logKPIForUser = mutation({
     const probation = await ctx.db
       .query("probationPeriods")
       .withIndex("by_user", (q) => q.eq("userId", args.userId))
-      .filter((q) => q.eq(q.field("status"), "active"))
+      .filter((q) => q.or(q.eq(q.field("status"), "active"), q.eq(q.field("status"), "extended")))
       .first();
 
     if (!probation) {
@@ -484,7 +484,7 @@ export const getProbationReport = query({
     const probation = await ctx.db
       .query("probationPeriods")
       .withIndex("by_user", (q) => q.eq("userId", args.userId))
-      .filter((q) => q.eq(q.field("status"), "active"))
+      .filter((q) => q.or(q.eq(q.field("status"), "active"), q.eq(q.field("status"), "extended")))
       .first();
 
     if (!probation) return null;

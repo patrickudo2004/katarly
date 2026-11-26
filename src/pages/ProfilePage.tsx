@@ -3,6 +3,7 @@ import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { VolunteerProfile } from '../components/VolunteerProfile';
 import { AvailabilityMatrix } from '../components/AvailabilityMatrix';
+import { PushNotificationSettings } from '../components/PushNotificationSettings';
 import { Trash2, AlertTriangle, Loader2, Edit2, Camera, Save, X as CloseIcon } from 'lucide-react';
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useNavigate } from 'react-router-dom';
@@ -191,6 +192,8 @@ export const ProfilePage: React.FC = () => {
               }}
             />
           </div>
+
+          <PushNotificationSettings userRole={me.role} />
 
           <div className={styles.settingsCard}>
             <h3>✉️ Email Notifications</h3>

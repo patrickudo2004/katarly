@@ -32,13 +32,13 @@ export const SubunitDetail: React.FC = () => {
 
   return (
     <div className={styles.page}>
-      <header className="flex items-center gap-4 p-4 sticky top-0 bg-white/80 backdrop-blur-md z-10">
-        <button onClick={() => navigate(-1)} className="p-2 hover:bg-gray-100 rounded-full">
+      <header className="flex items-center gap-4 p-4 sticky top-0 bg-[var(--bg-primary)]/90 backdrop-blur-md z-10 border-b border-[var(--border-color)]">
+        <button onClick={() => navigate(-1)} className="p-2 hover:bg-[var(--surface-hover)] rounded-full text-[var(--text-primary)] transition-colors">
           <ChevronLeft size={24} />
         </button>
         <div>
-          <h1 className="text-xl font-bold">{subunit?.name}</h1>
-          <p className="text-xs text-gray-500">Live Team Status</p>
+          <h1 className="text-xl font-bold text-[var(--text-primary)]">{subunit?.name}</h1>
+          <p className="text-xs text-[var(--text-secondary)]">Live Team Status</p>
         </div>
       </header>
 

@@ -1,5 +1,5 @@
 import { mutation, query } from "./_generated/server";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { v } from "convex/values";
 import { auth } from "./auth";
 import { getUserBorrowedDepartmentIds } from "./utils";
@@ -31,7 +31,7 @@ export const offerSwap = mutation({
 
     if (existing) throw new Error("Shift is already offered for swap");
 
-    return await ctx.db.insert("swapRequests", {
+    const swapId = await ctx.db.insert("swapRequests", {
       rotaId: args.rotaId,
       requesterId: userId,
       status: "available",
@@ -41,6 +41,54 @@ export const offerSwap = mutation({
       updatedAt: Date.now(),
       allowCrossDept: args.allowCrossDept,
     });
+
+    // Dispatch urgent push alerts when a shift is dropped within 48 hours of service
+    try {
+      const service = await ctx.db.get(rota.serviceId);
+      const now = Date.now();
+      const isUrgent = Boolean(service && service.startTime - now > 0 && service.startTime - now < 48 * 60 * 60 * 1000);
+      if (service && isUrgent) {
+        const dept = await ctx.db.get(rota.departmentId);
+        const churchUsers = await ctx.db
+          .query("users")
+          .withIndex("by_church", (q) => q.eq("churchId", user.churchId!))
+          .collect();
+
+        const peers = churchUsers.filter((u) => {
+          if (u._id === userId || u.status === "archived" || u.role === "OnNotice") return false;
+          if (args.allowCrossDept) return true;
+          return u.departmentId === rota.departmentId || u._id === dept?.headId;
+        });
+
+        const alertTitle = `🚨 Urgent Shift Cover Needed`;
+        const alertBody = `${user.name || "A steward"} dropped "${rota.role}" for ${service.name} (${dept?.name || "Ministry"}). Tap to claim cover.`;
+
+        for (const peer of peers.slice(0, 30)) {
+          await ctx.db.insert("notifications", {
+            userId: peer._id,
+            title: alertTitle,
+            message: alertBody,
+            type: "urgent_swap",
+            read: false,
+            actionUrl: "/marketplace",
+            createdAt: now,
+          });
+          await ctx.scheduler.runAfter(0, internal.pushNode.sendPushToUser, {
+            userId: peer._id,
+            title: alertTitle,
+            body: alertBody,
+            url: "/marketplace",
+            tag: `urgent-swap-${swapId}`,
+            urgent: true,
+            category: "urgentSwaps",
+          });
+        }
+      }
+    } catch (err) {
+      console.error("Failed to dispatch urgent swap alerts:", err);
+    }
+
+    return swapId;
   },
 });
 
@@ -116,6 +164,7 @@ export const claimSwap = mutation({
     });
 
     const notifMessage = `${user.name} has claimed your shift swap request. Please approve or decline.`;
+    const isUrgentClaim = service.startTime - Date.now() < 48 * 60 * 60 * 1000;
     // Notify requester
     await ctx.db.insert("notifications", {
       userId: swapRequest.requesterId,
@@ -123,6 +172,18 @@ export const claimSwap = mutation({
       message: notifMessage,
       type: "swap_claimed",
       read: false,
+      actionUrl: "/marketplace",
+      createdAt: Date.now(),
+    });
+
+    await ctx.scheduler.runAfter(0, internal.pushNode.sendPushToUser, {
+      userId: swapRequest.requesterId,
+      title: "Shift Swap Claimed! 🤝",
+      body: notifMessage,
+      url: "/marketplace",
+      tag: `swap-claimed-${args.swapRequestId}`,
+      urgent: isUrgentClaim,
+      category: "urgentSwaps",
     });
 
     if (requester.email && requester.emailNotificationsEnabled !== false) {

@@ -46,10 +46,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ userRole }) => {
   const ensureChannels = useMutation(api.chat.ensureChannels);
   const seedBadges = useMutation(api.recognition.seedBadges);
 
-  const [isMobile, setIsMobile] = React.useState(window.innerWidth < 768);
+  const [isMobile, setIsMobile] = React.useState(window.innerWidth < 1024);
 
   React.useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    const handleResize = () => setIsMobile(window.innerWidth < 1024);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);

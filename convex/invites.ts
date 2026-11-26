@@ -26,6 +26,16 @@ export const createInvite = mutation({
   handler: async (ctx, args) => {
     const user = await checkRole(ctx, ["SuperAdmin", "DepartmentHead"]);
     if (!user.churchId) throw new Error("Inviter must belong to a church");
+
+    if (user.role === "DepartmentHead") {
+      const allowedRoles = ["DepartmentAssistant", "DepartmentSecretary", "SubunitLead", "SubunitAssistant", "Volunteer", "Probation"];
+      if (!allowedRoles.includes(args.role)) {
+        throw new Error("Department Heads can only invite team members within their department scope");
+      }
+      if (args.departmentId && args.departmentId !== user.departmentId) {
+        throw new Error("Cannot invite stewards to another department");
+      }
+    }
     
     const church = await ctx.db.get(user.churchId as Id<"churches">);
     
@@ -190,12 +200,24 @@ export const acceptInvite = mutation({
       });
     }
 
+    // Carry over availability, phone, and skills if this invite originated from a public volunteer application
+    const linkedApp = await ctx.db
+      .query("volunteerApplications")
+      .withIndex("by_email_church", (q) =>
+        q.eq("email", invite.email.toLowerCase()).eq("churchId", invite.churchId)
+      )
+      .filter((q) => q.eq(q.field("inviteId"), invite._id))
+      .first();
+
     await ctx.db.patch(userId, {
       churchId: invite.churchId,
       role: invite.role as any,
       departmentId: invite.departmentId,
       subunitId: invite.subunitId,
       onboardingCompleted: existingMembership?.onboardingCompleted ?? false,
+      ...(linkedApp?.phone && !user.phone ? { phone: linkedApp.phone } : {}),
+      ...(linkedApp?.availability && !user.availability ? { availability: linkedApp.availability } : {}),
+      ...(linkedApp?.skills && (!user.skills || user.skills.length === 0) ? { skills: linkedApp.skills } : {}),
     });
 
     await ctx.db.patch(invite._id, { status: "accepted" });

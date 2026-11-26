@@ -15,7 +15,8 @@ import {
   AlertTriangle,
   ClipboardList,
   UserPlus,
-  Users
+  Users,
+  Sparkles
 } from 'lucide-react';
 import { 
   format, 
@@ -39,6 +40,7 @@ import {
 import styles from './Rota.module.css';
 import { RoleBadge } from '../components/RoleBadge';
 import { UrgentConfirmModal } from '../components/UrgentConfirmModal';
+import { SmartRotaModal } from '../components/SmartRotaModal';
 
 type ViewMode = 'week' | 'month' | 'year';
 
@@ -85,6 +87,7 @@ export const Rota: React.FC = () => {
 
   // State
   const [isAssigning, setIsAssigning] = useState(false);
+  const [isSmartRotaOpen, setIsSmartRotaOpen] = useState(false);
   const [isAddingService, setIsAddingService] = useState(false);
   const [isLoggingKpi, setIsLoggingKpi] = useState<any>(null); // holds the entry
   const [kpiForm, setKpiForm] = useState({ score: 'Good', note: '' });
@@ -586,9 +589,32 @@ export const Rota: React.FC = () => {
             <button className={styles.navBtn} onClick={() => handleNav('next')}><ChevronRight size={20} /></button>
           </div>
           {!isVolunteer && (
-            <button className={styles.addBtn} onClick={() => setIsAssigning(true)}>
-              <Plus size={18} /> Add Shift
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setIsSmartRotaOpen(true)}
+                style={{
+                  minHeight: '42px',
+                  padding: '0.5rem 1rem',
+                  borderRadius: '12px',
+                  border: '1px solid var(--accent)',
+                  background: 'rgba(var(--accent-rgb), 0.12)',
+                  color: 'var(--accent)',
+                  fontWeight: 700,
+                  fontSize: '0.875rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Sparkles size={16} /> Smart Auto-Fill
+              </button>
+              <button className={styles.addBtn} onClick={() => setIsAssigning(true)}>
+                <Plus size={18} /> Add Shift
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -932,6 +958,15 @@ export const Rota: React.FC = () => {
         cancelLabel="Cancel"
         onConfirm={confirmModal.onConfirm}
         onCancel={closeConfirm}
+      />
+
+      <SmartRotaModal
+        isOpen={isSmartRotaOpen}
+        onClose={() => setIsSmartRotaOpen(false)}
+        defaultDate={currentDate}
+        me={me}
+        departments={departments || []}
+        subunits={subunits || []}
       />
     </div>
   );

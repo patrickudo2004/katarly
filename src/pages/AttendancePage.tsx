@@ -3,8 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { AttendanceScanner } from '../components/AttendanceScanner';
-import { MapPin, Clock, CheckCircle2, AlertCircle, ShieldCheck, ChevronRight, Loader2, Nfc } from 'lucide-react';
+import { MapPin, Clock, CheckCircle2, AlertCircle, ShieldCheck, ChevronRight, Loader2, Nfc, WifiOff, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';
+import {
+  enqueueOfflineCheckIn,
+  getOfflineCheckInQueue,
+  removeOfflineCheckIn,
+  QueuedCheckIn,
+} from '../utils/offlineCheckInQueue';
 import styles from './AttendancePage.module.css';
 
 // Helper for geofence distance calculation (Haversine formula)
@@ -47,6 +53,67 @@ export const AttendancePage: React.FC = () => {
   const [isNfcScanning, setIsNfcScanning] = useState(false);
   const [nfcError, setNfcError] = useState<string | null>(null);
   const [showNfcInstructions, setShowNfcInstructions] = useState(false);
+
+  // Offline Sanctuary Mode state
+  const [isOnlineNet, setIsOnlineNet] = useState<boolean>(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [offlineQueue, setOfflineQueue] = useState<QueuedCheckIn[]>(() => getOfflineCheckInQueue());
+  const [isSyncingQueue, setIsSyncingQueue] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+
+  const flushOfflineQueue = async () => {
+    const queue = getOfflineCheckInQueue();
+    if (queue.length === 0 || !navigator.onLine) return;
+    setIsSyncingQueue(true);
+    let syncedCount = 0;
+    for (const item of queue) {
+      try {
+        await markAttendance({
+          serviceId: item.serviceId as any,
+          qrSecret: item.qrSecret,
+          lat: item.lat,
+          lng: item.lng,
+          accuracy: item.accuracy,
+        });
+        removeOfflineCheckIn(item.id);
+        syncedCount++;
+      } catch (err: any) {
+        // If already checked in or permanent validation error, drop stale entry
+        const msg = (err?.message || '').toLowerCase();
+        if (msg.includes('already') || msg.includes('not found') || msg.includes('expired')) {
+          removeOfflineCheckIn(item.id);
+        }
+      }
+    }
+    const remaining = getOfflineCheckInQueue();
+    setOfflineQueue(remaining);
+    if (syncedCount > 0) {
+      setSyncNotice(`Synced ${syncedCount} offline sanctuary check-in${syncedCount > 1 ? 's' : ''}!`);
+      setTimeout(() => setSyncNotice(null), 5000);
+    }
+    setIsSyncingQueue(false);
+  };
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnlineNet(true);
+      void flushOfflineQueue();
+    };
+    const onOffline = () => setIsOnlineNet(false);
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+
+    if (navigator.onLine && getOfflineCheckInQueue().length > 0) {
+      void flushOfflineQueue();
+    }
+
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   // Live listener for verification status
   const latestRequest = useQuery(api.attendance.getLatestVerificationStatus);
@@ -173,9 +240,25 @@ export const AttendancePage: React.FC = () => {
       }
 
       // 2. If it's a QR scan
-      const radius = church?.settings?.geofenceRadius || 100;
-      
-      if (distance !== null && distance > radius) {
+      const targetService = todayServices?.find((s: any) => s._id === serviceId);
+      const isOnline = targetService?.format === 'Online';
+
+      let effectiveDistance = distance;
+      let effectiveRadius = church?.settings?.geofenceRadius || 100;
+
+      if (targetService?.customLocation && userLocation) {
+        effectiveDistance = calculateDistance(
+          userLocation.coords.latitude,
+          userLocation.coords.longitude,
+          targetService.customLocation.lat,
+          targetService.customLocation.lng
+        );
+        if (targetService.customLocation.geofenceRadius) {
+          effectiveRadius = targetService.customLocation.geofenceRadius;
+        }
+      }
+
+      if (!isOnline && effectiveDistance !== null && effectiveDistance > effectiveRadius) {
         // Outside geofence - request manual verification instead
         await requestVerification({
           serviceId,
@@ -183,8 +266,22 @@ export const AttendancePage: React.FC = () => {
           lng: userLocation?.coords.longitude
         });
         setStep('verifying');
+      } else if (!navigator.onLine) {
+        // Sanctuary Offline Mode: persist scan locally and auto-sync when connection returns
+        const updated = enqueueOfflineCheckIn({
+          serviceId: String(serviceId),
+          serviceName: targetService?.name || 'Church Service',
+          qrSecret: scanData.secret,
+          lat: userLocation?.coords.latitude,
+          lng: userLocation?.coords.longitude,
+          accuracy: userLocation?.coords.accuracy,
+          scannedAt: Date.now(),
+        });
+        setOfflineQueue(updated);
+        setSyncNotice(`Saved offline for "${targetService?.name || 'Service'}". It will sync automatically once signal returns.`);
+        setStep('scan');
       } else {
-        // Inside geofence - proceed normally
+        // Inside geofence or online service - proceed normally
         await markAttendance({
           serviceId,
           qrSecret: scanData.secret,
@@ -204,6 +301,58 @@ export const AttendancePage: React.FC = () => {
   if (step === 'scan') {
     return (
       <div className={styles.container}>
+        {(!isOnlineNet || offlineQueue.length > 0 || syncNotice) && (
+          <div
+            style={{
+              maxWidth: '500px',
+              margin: '0 auto 1rem',
+              padding: '0.85rem 1rem',
+              borderRadius: '14px',
+              background: !isOnlineNet ? 'rgba(245, 158, 11, 0.14)' : 'rgba(16, 185, 129, 0.14)',
+              border: `1px solid ${!isOnlineNet ? 'rgba(245, 158, 11, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
+              color: !isOnlineNet ? '#d97706' : '#10b981',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
+              fontSize: '0.825rem',
+              fontWeight: 600,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              {!isOnlineNet ? <WifiOff size={16} /> : <CheckCircle2 size={16} />}
+              <span>
+                {syncNotice ||
+                  (!isOnlineNet
+                    ? `Sanctuary Offline Mode: QR check-ins will queue locally (${offlineQueue.length} pending).`
+                    : `${offlineQueue.length} offline check-in${offlineQueue.length > 1 ? 's' : ''} ready to sync.`)}
+              </span>
+            </div>
+            {isOnlineNet && offlineQueue.length > 0 && (
+              <button
+                type="button"
+                onClick={flushOfflineQueue}
+                disabled={isSyncingQueue}
+                style={{
+                  minHeight: '34px',
+                  padding: '0.25rem 0.75rem',
+                  borderRadius: '8px',
+                  border: '1px solid currentColor',
+                  background: 'transparent',
+                  color: 'inherit',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                }}
+              >
+                <RefreshCw size={13} className={isSyncingQueue ? 'animate-spin' : ''} />
+                Sync
+              </button>
+            )}
+          </div>
+        )}
         <div className={styles.scannerWrapper}>
           <AttendanceScanner onScan={handleScan} isProcessing={isProcessing} />
           

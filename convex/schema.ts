@@ -62,6 +62,14 @@ export default defineSchema({
       swapRequests: v.optional(v.boolean()),
       timeOffRequests: v.optional(v.boolean()),
     })),
+    pushNotificationsEnabled: v.optional(v.boolean()),
+    smsAlertsEnabled: v.optional(v.boolean()),
+    pushPreferences: v.optional(v.object({
+      urgentSwaps: v.optional(v.boolean()),
+      borrowRequests: v.optional(v.boolean()),
+      shiftAssignments: v.optional(v.boolean()),
+      volunteerApplications: v.optional(v.boolean()),
+    })),
     tempCheckInToken: v.optional(v.string()),
   }).index("email", ["email"])
     .index("by_church", ["churchId"])
@@ -108,6 +116,8 @@ export default defineSchema({
       radiusUnit: v.optional(v.union(v.literal("meters"), v.literal("miles"))),
       accentColor: v.optional(v.string()),
       enableRewardsMarketplace: v.optional(v.boolean()),
+      enablePublicRecruitment: v.optional(v.boolean()),
+      recruitmentWelcomeMessage: v.optional(v.string()),
     })),
   }).index("by_slug", ["slug"]),
 
@@ -135,6 +145,8 @@ export default defineSchema({
   departments: defineTable({
     churchId: v.id("churches"),
     name: v.string(),
+    description: v.optional(v.string()),
+    openForApplications: v.optional(v.boolean()),
     headId: v.optional(v.id("users")),
     assistantId: v.optional(v.id("users")),
     requiresSafeguarding: v.optional(v.boolean()),
@@ -323,7 +335,52 @@ export default defineSchema({
     message: v.string(),
     type: v.string(),
     read: v.boolean(),
+    actionUrl: v.optional(v.string()),
+    createdAt: v.optional(v.number()),
   }).index("by_user", ["userId"]),
+
+  pushSubscriptions: defineTable({
+    userId: v.id("users"),
+    churchId: v.optional(v.id("churches")),
+    endpoint: v.string(),
+    keys: v.object({
+      p256dh: v.string(),
+      auth: v.string(),
+    }),
+    userAgent: v.optional(v.string()),
+    createdAt: v.number(),
+    lastUsedAt: v.optional(v.number()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_endpoint", ["endpoint"])
+    .index("by_church", ["churchId"]),
+
+  volunteerApplications: defineTable({
+    churchId: v.id("churches"),
+    departmentId: v.optional(v.id("departments")),
+    subunitId: v.optional(v.id("subunits")),
+    name: v.string(),
+    email: v.string(),
+    phone: v.optional(v.string()),
+    skills: v.optional(v.array(v.string())),
+    availability: v.optional(v.any()),
+    note: v.optional(v.string()),
+    gdprConsent: v.boolean(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("approved"),
+      v.literal("declined")
+    ),
+    reviewedBy: v.optional(v.id("users")),
+    reviewedAt: v.optional(v.number()),
+    reviewNote: v.optional(v.string()),
+    inviteId: v.optional(v.id("invites")),
+    createdAt: v.number(),
+  })
+    .index("by_church", ["churchId"])
+    .index("by_church_status", ["churchId", "status"])
+    .index("by_department", ["departmentId"])
+    .index("by_email_church", ["email", "churchId"]),
 
   channels: defineTable({
     churchId: v.id("churches"),

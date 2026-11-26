@@ -56,6 +56,8 @@ export const AdminSettings: React.FC = () => {
     radiusUnit: 'meters' as 'meters' | 'miles',
     accentColor: '#8b5cf6',
     enableRewardsMarketplace: true,
+    enablePublicRecruitment: true,
+    recruitmentWelcomeMessage: '',
     name: '',
     address: ''
   });
@@ -82,6 +84,8 @@ export const AdminSettings: React.FC = () => {
         radiusUnit: church.settings?.radiusUnit ?? 'meters',
         accentColor: church.settings?.accentColor ?? '#8b5cf6',
         enableRewardsMarketplace: church.settings?.enableRewardsMarketplace ?? true,
+        enablePublicRecruitment: church.settings?.enablePublicRecruitment ?? true,
+        recruitmentWelcomeMessage: church.settings?.recruitmentWelcomeMessage ?? '',
         name: church.name ?? '',
         address: church.address ?? ''
       });
@@ -357,6 +361,35 @@ export const AdminSettings: React.FC = () => {
                     <span>hours</span>
                   </div>
                 </div>
+              </div>
+            </section>
+
+            <section className={styles.section}>
+              <h3><UserCheck size={20} /> Public Volunteer Sign-Up Portal</h3>
+              <label className={styles.checkboxLabel} style={{ marginBottom: '1rem' }}>
+                <input
+                  type="checkbox"
+                  checked={formData.enablePublicRecruitment}
+                  onChange={(e) => setFormData({ ...formData, enablePublicRecruitment: e.target.checked })}
+                />
+                <div className={styles.checkboxInfo}>
+                  <strong>Enable Public Sign-Up Page</strong>
+                  <span>Allow congregation members to browse open ministries and apply at /volunteer/{church.slug}</span>
+                </div>
+              </label>
+
+              <div className={styles.field}>
+                <label>Welcome Message</label>
+                <input
+                  type="text"
+                  value={formData.recruitmentWelcomeMessage}
+                  onChange={(e) => setFormData({ ...formData, recruitmentWelcomeMessage: e.target.value })}
+                  placeholder="Discover where your gifts belong and serve with us each week."
+                  className={styles.textInput}
+                />
+                <p className={styles.hint}>
+                  Shareable Link: <code>{window.location.origin}/volunteer/{church.slug}</code>
+                </p>
               </div>
             </section>
           </div>

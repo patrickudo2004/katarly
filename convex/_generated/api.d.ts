@@ -24,16 +24,21 @@ import type * as nfc from "../nfc.js";
 import type * as notifications from "../notifications.js";
 import type * as oversight from "../oversight.js";
 import type * as probation from "../probation.js";
+import type * as push from "../push.js";
+import type * as pushNode from "../pushNode.js";
 import type * as recognition from "../recognition.js";
 import type * as reports from "../reports.js";
 import type * as rewards from "../rewards.js";
 import type * as rotas from "../rotas.js";
 import type * as services from "../services.js";
 import type * as shiftSwap from "../shiftSwap.js";
+import type * as smartRota from "../smartRota.js";
+import type * as smartRotaLogic from "../smartRotaLogic.js";
 import type * as subunits from "../subunits.js";
 import type * as timeOff from "../timeOff.js";
 import type * as users from "../users.js";
 import type * as utils from "../utils.js";
+import type * as volunteerApplications from "../volunteerApplications.js";
 
 import type {
   ApiFromModules,
@@ -58,16 +63,21 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   oversight: typeof oversight;
   probation: typeof probation;
+  push: typeof push;
+  pushNode: typeof pushNode;
   recognition: typeof recognition;
   reports: typeof reports;
   rewards: typeof rewards;
   rotas: typeof rotas;
   services: typeof services;
   shiftSwap: typeof shiftSwap;
+  smartRota: typeof smartRota;
+  smartRotaLogic: typeof smartRotaLogic;
   subunits: typeof subunits;
   timeOff: typeof timeOff;
   users: typeof users;
   utils: typeof utils;
+  volunteerApplications: typeof volunteerApplications;
 }>;
 
 /**

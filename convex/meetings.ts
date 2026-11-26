@@ -278,6 +278,9 @@ export const updateMeeting = mutation({
 
     const meeting = await ctx.db.get(args.meetingId);
     if (!meeting) throw new Error("Meeting not found");
+    if (meeting.churchId !== user.churchId) {
+      throw new Error("Unauthorized: Cross-church operation blocked");
+    }
 
     // Scoping checks for permissions
     let isAuthorized = meeting.createdBy === userId || user.role === "SuperAdmin" || user.role === "DeaconHead";
@@ -345,6 +348,9 @@ export const deleteMeeting = mutation({
 
     const meeting = await ctx.db.get(args.meetingId);
     if (!meeting) throw new Error("Meeting not found");
+    if (meeting.churchId !== user.churchId) {
+      throw new Error("Unauthorized: Cross-church operation blocked");
+    }
 
     // Scoping checks for permissions
     let isAuthorized = meeting.createdBy === userId || user.role === "SuperAdmin" || user.role === "DeaconHead";

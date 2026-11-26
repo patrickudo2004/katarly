@@ -36,8 +36,13 @@ export const me = query({
 export const getById = query({
   args: { userId: v.id("users") },
   handler: async (ctx, args) => {
+    const viewerId = await auth.getUserId(ctx);
+    if (!viewerId) return null;
+    const viewer = await ctx.db.get(viewerId);
+    if (!viewer || !viewer.churchId) return null;
+
     const user = await ctx.db.get(args.userId);
-    if (!user) return null;
+    if (!user || user.churchId !== viewer.churchId) return null;
     
     const dept = user.departmentId ? await ctx.db.get(user.departmentId) : null;
     const sub = user.subunitId ? await ctx.db.get(user.subunitId) : null;
@@ -301,13 +306,18 @@ export const updateUserRole = mutation({
       throw new Error("Only SuperAdmin or DeaconHead can change roles");
     }
 
+    const targetUser = await ctx.db.get(args.userId);
+    if (!targetUser) throw new Error("Target user not found");
+    if (targetUser.churchId && targetUser.churchId !== admin.churchId) {
+      throw new Error("Unauthorized: Cross-church modification denied");
+    }
+
     // DeaconHead can only assign PastoralOversight, and only within their own department
     if (isDeaconHead) {
       if (args.role !== "PastoralOversight") {
         throw new Error("DeaconHead can only assign the PastoralOversight role");
       }
-      const targetUser = await ctx.db.get(args.userId);
-      if (targetUser?.departmentId !== admin.departmentId) {
+      if (targetUser.departmentId !== admin.departmentId) {
         throw new Error("DeaconHead can only assign roles within their own department");
       }
     }
@@ -342,7 +352,6 @@ export const updateUserRole = mutation({
       });
     }
 
-    const targetUser = await ctx.db.get(userId);
     if (targetUser && targetUser.churchId === churchId) {
       const userPatch: any = {
         role: args.role as any,

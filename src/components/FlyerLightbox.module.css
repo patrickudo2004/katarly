@@ -17,7 +17,7 @@
 
 .header {
   position: absolute;
-  top: 1rem;
+  top: max(1rem, env(safe-area-inset-top));
   right: 1rem;
   left: 1rem;
   display: flex;

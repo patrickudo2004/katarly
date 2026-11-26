@@ -1,6 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { auth } from "./auth";
 import { getUserBorrowedDepartmentIds, isGlobalAdmin } from "./utils";
 
@@ -444,20 +444,45 @@ export const assignUserToShift = mutation({
       status: "Pending", // Reset status to pending when reassigned
     });
 
-    // Send Email Notification
+    // Send In-App, Web Push, and Email Notification
     try {
       const user = await ctx.db.get(args.userId);
+      const isPriority = service.startTime - now < 24 * 60 * 60 * 1000;
+      const title = isPriority ? `Urgent Shift Assignment! 🚨` : `New Shift Assignment! 📅`;
+      const body = isPriority 
+        ? `You have been assigned to cover the role of "${rota.role}" for the service "${service.name}" starting in less than 24 hours. Please verify your availability.`
+        : `You have been scheduled for the role of "${rota.role}" for the service "${service.name}".`;
+
+      if (typeof ctx.db.insert === "function") {
+        await ctx.db.insert("notifications", {
+          userId: args.userId,
+          title,
+          message: body,
+          type: "shift_assigned",
+          read: false,
+          actionUrl: "/my-schedule",
+          createdAt: now,
+        });
+      }
+
+      if (ctx.scheduler) {
+        await ctx.scheduler.runAfter(0, internal.pushNode.sendPushToUser, {
+          userId: args.userId,
+          title,
+          body,
+          url: "/my-schedule",
+          tag: `shift-assign-${args.rotaId}`,
+          urgent: isPriority,
+          category: "shiftAssignments",
+        });
+      }
+
       if (user && user.email && user.emailNotificationsEnabled !== false) {
         const pref = user.emailPreferences?.shiftAssignments !== false;
         if (pref) {
-          const isPriority = service.startTime - now < 24 * 60 * 60 * 1000;
           const subject = isPriority 
             ? `[URGENT] Shift Assignment: Rota updated for service starting soon` 
-            : `[ServeSync] New Shift Assignment: ${service.name}`;
-          const title = isPriority ? `Urgent Shift Assignment! 🚨` : `New Shift Assignment! 📅`;
-          const body = isPriority 
-            ? `You have been assigned to cover the role of "${rota.role}" for the service "${service.name}" starting in less than 24 hours. Please verify your availability.`
-            : `You have been scheduled for the role of "${rota.role}" for the service "${service.name}".`;
+            : `[Katarly] New Shift Assignment: ${service.name}`;
 
           await ctx.scheduler.runAfter(0, api.emails.sendNotificationEmail, {
             toEmail: user.email,
@@ -465,13 +490,13 @@ export const assignUserToShift = mutation({
             subject,
             title,
             body,
-            actionUrl: `${process.env.SITE_URL || "https://servesync-pi.vercel.app"}/rota`,
+            actionUrl: `${process.env.SITE_URL || "https://servesync-pi.vercel.app"}/my-schedule`,
             actionText: "View Schedule",
           });
         }
       }
     } catch (err) {
-      console.error("Failed to dispatch assignment email:", err);
+      console.error("Failed to dispatch assignment notification:", err);
     }
 
     return args.rotaId;
@@ -493,6 +518,27 @@ export const confirmShift = mutation({
 
     await ctx.db.patch(args.rotaId, {
       status: "Confirmed",
+    });
+
+    return args.rotaId;
+  },
+});
+
+export const declineShift = mutation({
+  args: { rotaId: v.id("rotas") },
+  handler: async (ctx, args) => {
+    const userId = await auth.getUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+
+    const rota = await ctx.db.get(args.rotaId);
+    if (!rota) throw new Error("Rota entry not found");
+
+    if (rota.userId !== userId) {
+      throw new Error("Unauthorized: You can only decline shifts assigned to you.");
+    }
+
+    await ctx.db.patch(args.rotaId, {
+      status: "Declined",
     });
 
     return args.rotaId;

@@ -15,6 +15,9 @@ export const LandingPage: React.FC = () => {
         </div>
         <div className={styles.navActions}>
           <ThemeToggle />
+          <button onClick={() => navigate('/volunteer')} className={styles.secondaryCta} style={{ padding: '0.5rem 1rem', fontSize: '0.875rem' }}>
+            Volunteer
+          </button>
           <button onClick={() => navigate('/login')} className={styles.loginBtn}>
             Sign In
           </button>
@@ -38,6 +41,9 @@ export const LandingPage: React.FC = () => {
           <div className={styles.ctaGroup}>
             <button onClick={() => navigate('/login')} className={styles.primaryCta}>
               Enter Sanctuary Portal <ArrowRight size={18} />
+            </button>
+            <button onClick={() => navigate('/volunteer')} className={styles.secondaryCta}>
+              Join a Ministry Team
             </button>
             <button onClick={() => navigate('/create-church')} className={styles.secondaryCta}>
               Register Your Church

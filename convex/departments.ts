@@ -13,6 +13,8 @@ async function checkAdmin(ctx: any) {
 export const createDepartment = mutation({
   args: { 
     name: v.string(),
+    description: v.optional(v.string()),
+    openForApplications: v.optional(v.boolean()),
     requiresSafeguarding: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -20,6 +22,8 @@ export const createDepartment = mutation({
     const deptId = await ctx.db.insert("departments", {
       churchId: user.churchId!,
       name: args.name,
+      description: args.description,
+      openForApplications: args.openForApplications ?? true,
       requiresSafeguarding: args.requiresSafeguarding ?? false,
     });
 
@@ -107,6 +111,8 @@ export const updateDepartment = mutation({
   args: {
     id: v.id("departments"),
     name: v.string(),
+    description: v.optional(v.string()),
+    openForApplications: v.optional(v.boolean()),
     requiresSafeguarding: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -117,6 +123,8 @@ export const updateDepartment = mutation({
     }
     await ctx.db.patch(args.id, { 
       name: args.name,
+      ...(args.description !== undefined ? { description: args.description } : {}),
+      ...(args.openForApplications !== undefined ? { openForApplications: args.openForApplications } : {}),
       requiresSafeguarding: args.requiresSafeguarding,
     });
   },

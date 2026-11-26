@@ -5,6 +5,7 @@ import styles from './AvailabilityMatrix.module.css';
 export interface AvailabilityMatrixProps {
   initialAvailability?: Record<string, boolean>;
   onSave?: (availability: Record<string, boolean>) => Promise<void> | void;
+  onChange?: (availability: Record<string, boolean>) => void;
   isSaving?: boolean;
   readOnly?: boolean;
   title?: string;
@@ -27,6 +28,7 @@ const SLOTS = [
 export const AvailabilityMatrix: React.FC<AvailabilityMatrixProps> = ({
   initialAvailability = {},
   onSave,
+  onChange,
   isSaving = false,
   readOnly = false,
   title = "Serving Availability Rhythm",
@@ -47,6 +49,7 @@ export const AvailabilityMatrix: React.FC<AvailabilityMatrixProps> = ({
     setAvailability(prev => {
       const next = { ...prev, [slotKey]: !prev[slotKey] };
       setHasChanges(true);
+      onChange?.(next);
       return next;
     });
   };
@@ -92,6 +95,7 @@ export const AvailabilityMatrix: React.FC<AvailabilityMatrixProps> = ({
 
     setAvailability(next);
     setHasChanges(true);
+    onChange?.(next);
   };
 
   const handleSave = async () => {

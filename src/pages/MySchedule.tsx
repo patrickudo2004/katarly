@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
-import { Calendar as CalendarIcon, Clock, Check, RefreshCw, ChevronLeft, Award, CheckCircle2, AlertTriangle, AlertCircle, Loader2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Check, RefreshCw, ChevronLeft, Award, CheckCircle2, AlertTriangle, AlertCircle, Loader2, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import styles from './MySchedule.module.css';
@@ -10,10 +10,12 @@ export const MySchedule: React.FC = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'upcoming' | 'history'>('upcoming');
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [decliningId, setDecliningId] = useState<string | null>(null);
 
   // Dynamically toggle query parameters on tab switches to optimize fetch size and database performance
   const shifts = useQuery(api.rotas.getMyShifts, { upcomingOnly: activeTab === 'upcoming' });
   const confirmShift = useMutation(api.rotas.confirmShift);
+  const declineShift = useMutation(api.rotas.declineShift);
 
   const handleConfirm = async (rotaId: any) => {
     setConfirmingId(rotaId);
@@ -23,6 +25,18 @@ export const MySchedule: React.FC = () => {
       console.error('Failed to confirm shift:', err);
     } finally {
       setConfirmingId(null);
+    }
+  };
+
+  const handleDecline = async (rotaId: any) => {
+    if (!window.confirm('Are you sure you want to decline this shift?')) return;
+    setDecliningId(rotaId);
+    try {
+      await declineShift({ rotaId });
+    } catch (err) {
+      console.error('Failed to decline shift:', err);
+    } finally {
+      setDecliningId(null);
     }
   };
 
@@ -172,7 +186,7 @@ export const MySchedule: React.FC = () => {
                             <>
                               <button
                                 onClick={() => handleConfirm(shift._id)}
-                                disabled={confirmingId === shift._id}
+                                disabled={confirmingId === shift._id || decliningId === shift._id}
                                 className={styles.confirmBtn}
                                 aria-label="Confirm Shift"
                               >
@@ -182,6 +196,19 @@ export const MySchedule: React.FC = () => {
                                   <Check size={14} />
                                 )}
                                 <span>Confirm</span>
+                              </button>
+                              <button
+                                onClick={() => handleDecline(shift._id)}
+                                disabled={confirmingId === shift._id || decliningId === shift._id}
+                                className={styles.declineBtn}
+                                aria-label="Decline Shift"
+                              >
+                                {decliningId === shift._id ? (
+                                  <Loader2 className="animate-spin" size={14} />
+                                ) : (
+                                  <X size={14} />
+                                )}
+                                <span>Decline</span>
                               </button>
                               <button
                                 onClick={() => navigate('/marketplace')}

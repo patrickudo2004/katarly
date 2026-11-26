@@ -133,6 +133,7 @@ export const OnboardingWizard: React.FC = () => {
             <div style={{ width: '100%', marginBottom: '2rem' }}>
               <AvailabilityMatrix 
                 initialAvailability={availability}
+                onChange={(newAvail) => setAvailability(newAvail)}
                 onSave={(newAvail) => setAvailability(newAvail)}
                 title=""
                 subtitle=""

@@ -14,6 +14,7 @@ export default defineConfig(({mode}) => {
         registerType: 'autoUpdate',
         workbox: {
           maximumFileSizeToCacheInBytes: 5000000,
+          importScripts: ['sw-push.js'],
         },
         manifest: {
           name: 'Katarly',

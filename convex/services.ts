@@ -169,6 +169,12 @@ export const deleteService = mutation({
       throw new Error("Unauthorized: Only SuperAdmin, DeaconHead, or PastoralOversight can delete services.");
     }
 
+    const service = await ctx.db.get(args.id);
+    if (!service) return;
+    if (service.churchId !== user.churchId) {
+      throw new Error("Unauthorized: Cross-church service deletion is prohibited.");
+    }
+
     // Cascade delete rotas and their associated swap requests
     const rotas = await ctx.db
       .query("rotas")
@@ -295,6 +301,9 @@ export const updateService = mutation({
 
     const service = await ctx.db.get(args.id);
     if (!service) throw new Error("Service not found");
+    if (service.churchId !== user.churchId) {
+      throw new Error("Unauthorized: Cross-church service modification is prohibited.");
+    }
 
     const allowedRoles = ["SuperAdmin", "DeaconHead", "PastoralOversight"];
     if (!allowedRoles.includes(user.role || "")) {

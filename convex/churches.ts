@@ -103,12 +103,8 @@ export const initializeQrSecret = mutation({
   }
 });
 
-export const generateLogoUploadUrl = mutation({
-  handler: async (ctx) => {
-    const userId = await auth.getUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    return await ctx.storage.generateUploadUrl();
-  },
+export const generateLogoUploadUrl = mutation(async (ctx) => {
+  return await ctx.storage.generateUploadUrl();
 });
 
 export const updateLogo = mutation({
@@ -184,6 +180,8 @@ export const updateExtendedSettings = mutation({
     lng: v.optional(v.number()),
     nfcAutoCheckinEnabled: v.optional(v.boolean()),
     enableRewardsMarketplace: v.optional(v.boolean()),
+    enablePublicRecruitment: v.optional(v.boolean()),
+    recruitmentWelcomeMessage: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = await auth.getUserId(ctx);
@@ -559,5 +557,99 @@ export const getOrganogram = query({
           }))
       }))
     };
+  },
+});
+
+export const getMultiCampusOverview = query({
+  handler: async (ctx) => {
+    const userId = await auth.getUserId(ctx);
+    if (!userId) return [];
+
+    const memberships = await ctx.db
+      .query("memberships")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+
+    const now = Date.now();
+    const campuses = await Promise.all(
+      memberships.map(async (m) => {
+        const church = await ctx.db.get(m.churchId);
+        if (!church) return null;
+
+        let logoUrl = church.logoUrl || null;
+        if (!logoUrl && church.logoStorageId) {
+          logoUrl = await ctx.storage.getUrl(church.logoStorageId);
+        }
+
+        const isLeader = [
+          "SuperAdmin",
+          "DeaconHead",
+          "PastoralOversight",
+          "DepartmentHead",
+          "DepartmentAssistant",
+          "SubunitLead",
+        ].includes(m.role);
+
+        if (!isLeader) {
+          return {
+            membershipId: m._id,
+            churchId: church._id,
+            churchName: church.name,
+            slug: church.slug,
+            logoUrl,
+            role: m.role,
+            isLeader: false,
+            stats: null,
+          };
+        }
+
+        const users = await ctx.db
+          .query("users")
+          .withIndex("by_church", (q) => q.eq("churchId", church._id))
+          .collect();
+        const activeVolunteers = users.filter((u) => u.status !== "archived").length;
+
+        const upcomingServices = await ctx.db
+          .query("services")
+          .withIndex("by_church_start_time", (q) =>
+            q.eq("churchId", church._id).gte("startTime", now)
+          )
+          .collect();
+
+        let openShifts = 0;
+        for (const s of upcomingServices.slice(0, 10)) {
+          const rotas = await ctx.db
+            .query("rotas")
+            .withIndex("by_service", (q) => q.eq("serviceId", s._id))
+            .collect();
+          openShifts += rotas.filter((r) => !r.userId).length;
+        }
+
+        const pendingApps = await ctx.db
+          .query("volunteerApplications")
+          .withIndex("by_church_status", (q) =>
+            q.eq("churchId", church._id).eq("status", "pending")
+          )
+          .collect();
+
+        return {
+          membershipId: m._id,
+          churchId: church._id,
+          churchName: church.name,
+          slug: church.slug,
+          logoUrl,
+          role: m.role,
+          isLeader: true,
+          stats: {
+            activeVolunteers,
+            upcomingServices: upcomingServices.length,
+            openShifts,
+            pendingApplications: pendingApps.length,
+          },
+        };
+      })
+    );
+
+    return campuses.filter((c): c is NonNullable<typeof c> => c !== null);
   },
 });

@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { auth } from "./auth";
+import { checkMilestonesInternal } from "./recognition";
 
 async function getAuthenticatedUser(ctx: any) {
   const userId = await auth.getUserId(ctx);
@@ -143,6 +144,8 @@ export const validateTap = mutation({
       status: isLate ? "Late" : "Present",
       method: "nfc",
     });
+
+    await checkMilestonesInternal(ctx, user._id);
 
     return { 
       status: "success", 

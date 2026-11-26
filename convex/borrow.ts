@@ -1,5 +1,6 @@
 import { v, ConvexError } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { auth } from "./auth";
 
 async function getAuthenticatedUser(ctx: any) {
@@ -153,13 +154,32 @@ export const createBorrowRequest = mutation({
       ? `${currentUser.name ?? "A team lead"} from ${scopeLabel} is requesting to borrow ${targetVolName} as a ${args.role} (${new Date(args.startDate).toLocaleDateString()} – ${new Date(args.endDate).toLocaleDateString()}).`
       : `${currentUser.name ?? "A team lead"} from ${scopeLabel} is requesting ${args.count} ${args.role}(s) from ${args.borrowType === "intra_dept" ? "your subunit" : "your department"} (${new Date(args.startDate).toLocaleDateString()} – ${new Date(args.endDate).toLocaleDateString()}).`;
 
+    const isUrgentBorrow = args.startDate - Date.now() < 48 * 60 * 60 * 1000;
     await ctx.db.insert("notifications", {
       userId: targetUserId,
       title: "📋 Borrow Request Received",
       message,
       type: "borrow_request",
       read: false,
+      actionUrl: "/admin",
+      createdAt: Date.now(),
     });
+
+    if (ctx.scheduler) {
+      try {
+        await ctx.scheduler.runAfter(0, internal.pushNode.sendPushToUser, {
+          userId: targetUserId,
+          title: isUrgentBorrow ? "🚨 Urgent Borrow Request" : "📋 Borrow Request Received",
+          body: message,
+          url: "/admin",
+          tag: `borrow-req-${requestId}`,
+          urgent: isUrgentBorrow,
+          category: "borrowRequests",
+        });
+      } catch (err) {
+        console.error("Failed to schedule borrow push notification:", err);
+      }
+    }
 
     return requestId;
   },
@@ -224,23 +244,60 @@ export const approveBorrow = mutation({
       });
 
       const requestingDept = await ctx.db.get(request.requestingDeptId);
+      const assignMsg = `You've been nominated to help ${requestingDept?.name ?? "another team"} as a ${request.role} from ${new Date(request.startDate).toLocaleDateString()} to ${new Date(request.endDate).toLocaleDateString()}. Please accept or decline.`;
       await ctx.db.insert("notifications", {
         userId: vId,
         title: "🤝 Borrow Assignment",
-        message: `You've been nominated to help ${requestingDept?.name ?? "another team"} as a ${request.role} from ${new Date(request.startDate).toLocaleDateString()} to ${new Date(request.endDate).toLocaleDateString()}. Please accept or decline.`,
+        message: assignMsg,
         type: "borrow_assignment_pending",
         read: false,
+        actionUrl: "/admin",
+        createdAt: Date.now(),
       });
+
+      if (ctx.scheduler) {
+        try {
+          await ctx.scheduler.runAfter(0, internal.pushNode.sendPushToUser, {
+            userId: vId,
+            title: "🤝 Borrow Assignment",
+            body: assignMsg,
+            url: "/admin",
+            tag: `borrow-assign-${args.requestId}`,
+            urgent: request.startDate - Date.now() < 48 * 60 * 60 * 1000,
+            category: "borrowRequests",
+          });
+        } catch (err) {
+          console.error("Failed to schedule borrow assignment push:", err);
+        }
+      }
     }
 
     // Notify the requester
+    const approvedMsg = `Your borrow request has been approved. ${args.volunteerIds.length} volunteer(s) have been nominated and are pending their confirmation.`;
     await ctx.db.insert("notifications", {
       userId: request.requestingUserId,
       title: "✅ Borrow Request Approved",
-      message: `Your borrow request has been approved. ${args.volunteerIds.length} volunteer(s) have been nominated and are pending their confirmation.`,
+      message: approvedMsg,
       type: "borrow_request_approved",
       read: false,
+      actionUrl: "/admin",
+      createdAt: Date.now(),
     });
+
+    if (ctx.scheduler) {
+      try {
+        await ctx.scheduler.runAfter(0, internal.pushNode.sendPushToUser, {
+          userId: request.requestingUserId,
+          title: "✅ Borrow Request Approved",
+          body: approvedMsg,
+          url: "/admin",
+          tag: `borrow-approved-${args.requestId}`,
+          category: "borrowRequests",
+        });
+      } catch (err) {
+        console.error("Failed to schedule borrow approval push:", err);
+      }
+    }
   },
 });
 

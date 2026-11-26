@@ -47,6 +47,8 @@ import { ChurchSelector } from './pages/ChurchSelector';
 import { LandingPage } from './pages/LandingPage';
 import { MeetingsPage } from './pages/MeetingsPage';
 import { GuidesPage } from './pages/GuidesPage';
+import { PublicVolunteerPortal } from './pages/PublicVolunteerPortal';
+import { PushNotificationBridge } from './components/PushNotificationBridge';
 
 import { ThemeProvider } from './contexts/ThemeContext';
 
@@ -112,7 +114,7 @@ function AppContent() {
 
   if (me === undefined || memberships === undefined || isSwitching || isSyncing) {
     return (
-      <div className="h-screen flex items-center justify-center bg-gray-50">
+      <div className="h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
       </div>
     );
@@ -159,7 +161,9 @@ function AppContent() {
   };
 
   return (
-    <Routes>
+    <>
+      <PushNotificationBridge />
+      <Routes>
       <Route path="/" element={
         <PageLayout user={me}>
           {isMobile ? getMobileHome() : <Dashboard userRole={me.role as any} />}
@@ -212,7 +216,7 @@ function AppContent() {
         </RoleGuard>
       } />
       <Route path="/services" element={
-        <RoleGuard allowedRoles={['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'SubunitLead']} userRole={me?.role}>
+        <RoleGuard allowedRoles={['SuperAdmin', 'DeaconHead', 'DepartmentHead', 'SubunitLead', 'PastoralOversight']} userRole={me?.role}>
           <PageLayout user={me as any}>
             <ServiceManagement />
           </PageLayout>
@@ -281,10 +285,13 @@ function AppContent() {
         </RoleGuard>
       } />
       <Route path="/accept-invite" element={<AcceptInvite />} />
+      <Route path="/volunteer" element={<PublicVolunteerPortal />} />
+      <Route path="/volunteer/:slug" element={<PublicVolunteerPortal />} />
       <Route path="/tap" element={<NfcGateway />} />
       <Route path="/debug-auth" element={<DebugAuth />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }
 
@@ -295,7 +302,7 @@ export default function App() {
         <ThemeProvider>
           <BrowserRouter>
             <AuthLoading>
-              <div className="h-screen flex items-center justify-center bg-gray-50">
+              <div className="h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
               </div>
             </AuthLoading>
@@ -306,6 +313,8 @@ export default function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/create-church" element={<CreateChurch />} />
                 <Route path="/accept-invite" element={<AcceptInvite />} />
+                <Route path="/volunteer" element={<PublicVolunteerPortal />} />
+                <Route path="/volunteer/:slug" element={<PublicVolunteerPortal />} />
                 <Route path="/debug-auth" element={<DebugAuth />} />
                 <Route path="*" element={<Navigate to="/login" replace />} />
               </Routes>

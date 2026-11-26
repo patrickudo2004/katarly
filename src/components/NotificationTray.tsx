@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import {
@@ -61,6 +62,7 @@ const getAccent = (type: string): string => {
 };
 
 export const NotificationTray: React.FC<NotificationTrayProps> = ({ onClose }) => {
+  const navigate = useNavigate();
   const notifications = useQuery(api.notifications.getUserNotifications);
   const markAsRead = useMutation(api.notifications.markAsRead);
   const markAllAsRead = useMutation(api.notifications.markAllAsRead);
@@ -90,12 +92,16 @@ export const NotificationTray: React.FC<NotificationTrayProps> = ({ onClose }) =
       return; // don't close the tray — sheet renders on top
     }
 
-    // All other types: just close the tray
+    // All other types: navigate if deep-link actionUrl is present, then close the tray
+    if (notif.actionUrl && typeof notif.actionUrl === 'string' && notif.actionUrl.startsWith('/')) {
+      navigate(notif.actionUrl);
+    }
     onClose();
   };
 
   return (
     <>
+      <div className={styles.backdrop} onClick={onClose} />
       <div className={styles.trayContainer}>
         <div className={styles.header}>
           <div className="flex items-center gap-3">
@@ -104,12 +110,15 @@ export const NotificationTray: React.FC<NotificationTrayProps> = ({ onClose }) =
             </button>
             <h3>Notifications</h3>
           </div>
-          <div>
+          <div className="flex items-center gap-3">
             {notifications.some(n => !n.read) && (
               <button onClick={handleMarkAllRead} className={styles.markReadBtn}>
                 Mark all as read
               </button>
             )}
+            <button onClick={onClose} className={styles.closeBtn} aria-label="Close Notifications">
+              <X size={18} />
+            </button>
           </div>
         </div>
 
